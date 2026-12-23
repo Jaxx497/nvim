@@ -62,3 +62,6 @@ toggle_term = function()
         })
     end
 end
+
+-- Custom table format, logic lives in ftplugin/fxl.lua
+vim.filetype.add({ extension = { fxl = "fxl" } })
