@@ -1,6 +1,5 @@
 return {
-    "jaxx497/flash.nvim",
-    branch = "fix-search-labels",
+    "folke/flash.nvim",
     event = "VeryLazy",
 
     opts = {
@@ -29,6 +28,24 @@ return {
             }
         },
     },
+
+    config = function(_, opts)
+        require("flash").setup(opts)
+        -- Realign search labels after flash updates them (fork-only fix, still needed on 0.13)
+        vim.api.nvim_create_autocmd("CmdlineChanged", {
+            group = vim.api.nvim_create_augroup("flash-search-redraw", { clear = true }),
+            callback = function()
+                local t = vim.fn.getcmdtype()
+                if t == "/" or t == "?" then
+                    if vim.api.nvim__redraw then
+                        vim.api.nvim__redraw({ flush = true })
+                    else
+                        vim.cmd("redraw")
+                    end
+                end
+            end,
+        })
+    end,
 
     keys = {
         {
