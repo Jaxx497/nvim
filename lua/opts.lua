@@ -1,18 +1,16 @@
-local set = vim.opt
+local set = vim.o
 
 -- Numbers
 set.number = true
 set.relativenumber = true
 set.showmode = false
-set.shortmess = "ltToOCFS"
-
-set.encoding = "utf-8"
+set.shortmess = "ltToOCFSc"
 
 set.conceallevel = 3
 --set.concealcursor = "n"
 
 vim.opt.guicursor = {
-    "v-c:block-Cursor/lCursor-blinkwait1000-blinkon100-blinkoff100",
+    "n-v-c:block-Cursor/lCursor-blinkwait1000-blinkon100-blinkoff100",
     "i-ci:ver25-Cursor/lCursor-blinkwait1000-blinkon100-blinkoff100",
     "r:hor50-Cursor/lCursor-blinkwait100-blinkon100-blinkoff100",
 }
@@ -23,7 +21,6 @@ set.shiftwidth = 4
 set.tabstop = 4
 set.softtabstop = 4
 set.linebreak = true
-set.autoindent = true
 set.smartindent = true
 set.signcolumn = "yes"
 
@@ -35,7 +32,6 @@ set.breakindentopt = "shift:2"
 -- Searching
 set.ignorecase = true
 set.smartcase = true
-set.incsearch = true
 
 set.mouse = "a"
 set.scrolloff = 12
@@ -47,7 +43,7 @@ set.foldenable = false
 set.foldlevel = 99
 set.foldlevelstart = 99
 vim.o.foldmethod = "expr"
-vim.o.foldexpr = "v:lua.vim.treesitter.foldexper()"
+vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 set.foldcolumn = '0'
 vim.o.fillchars = [[eob:~,fold: ,foldopen:󰄼,foldclose:󰄾,foldsep: ]]
 
@@ -57,7 +53,6 @@ set.visualbell = true
 set.timeoutlen = 200
 set.updatetime = 200
 set.termguicolors = true
-set.autoread = true
 set.laststatus = 3
 
 set.winborder = 'rounded'
@@ -68,11 +63,4 @@ set.splitright = true
 set.grepprg = "rg --vimgrep --no-heading --smart-case"
 set.grepformat = "%f:%l:%c:%m"
 
-set.completeopt = { "menu", "menuone", "noselect", "noinsert" }
-set.shortmess = set.shortmess + { c = true }
-
-
-vim.cmd([[
-    syntax on
-    syntax enable
-]])
+set.completeopt = "menu,menuone,noselect,noinsert"

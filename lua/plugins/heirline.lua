@@ -2,7 +2,7 @@ return {
     "rebelot/heirline.nvim",
     event = "VeryLazy",
     dependencies = {
-        'echasnovski/mini.icons'
+        'nvim-mini/mini.nvim'
     },
     config = function()
         local conditions = require("heirline.conditions")

@@ -98,7 +98,6 @@ return {
         vim.keymap.set("n", "<leader>gr", function() fzf_lua.lsp_references({ ignore_current_line = true }) end,
             { desc = "[G]o To [R]eferences" })
         vim.keymap.set("n", "<leader>d", fzf_lua.diagnostics_document, { desc = "Search [D]iagnostics" })
-        vim.keymap.set("n", "<leader>D", fzf_lua.diagnostics_document, { desc = "Search all [D]" })
         vim.keymap.set("n", "qf", fzf_lua.quickfix, { desc = "[Q]uick[f]ix" })
         vim.keymap.set("n", "<leader>dw", fzf_lua.diagnostics_workspace,
 

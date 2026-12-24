@@ -1,5 +1,6 @@
 return {
     "stevearc/oil.nvim",
+    dependencies = { "nvim-mini/mini.nvim" },
     opts = {},
     config = function()
         require("mini.icons").setup()

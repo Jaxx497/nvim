@@ -20,7 +20,7 @@ return {
                 { buffer = bufnr, desc = "preview git hunk" }
             )
 
-            -- don't override the built-in and fugitive keymaps
+            -- don't override the built-in diff keymaps
             local gs = package.loaded.gitsigns
             vim.keymap.set({ "n", "v" }, "]c", function()
                 if vim.wo.diff then
@@ -41,7 +41,7 @@ return {
                 return "<ignore>"
             end, { expr = true, buffer = bufnr, desc = "jump to previous hunk" })
 
-            vim.keymap.set('n', ",d", "<cmd>vert Git diffthis<cr>")
+            vim.keymap.set('n', ",d", function() require("gitsigns").diffthis() end, { buffer = bufnr, desc = "diff this file" })
         end,
     },
 }

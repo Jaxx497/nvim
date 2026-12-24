@@ -3,16 +3,18 @@ return {
     event = "VeryLazy",
     version = "1.*",
     dependencies = {
-        'echasnovski/mini.icons',
-        'L3MON4D3/LuaSnip',
+        'nvim-mini/mini.nvim',
         'rafamadriz/friendly-snippets',
-        'xzbdmw/colorful-menu.nvim'
+        {
+            'xzbdmw/colorful-menu.nvim',
+            -- keeps the return type inline with its "->" instead of right-aligned
+            opts = { ls = { ['rust-analyzer'] = { align_type_to_right = false } } },
+        },
     },
 
     ---@module 'blink.cmp'
     opts = {
         cmdline = {
-            enabled = true,
             keymap = {
                 ['<Tab>'] = { 'show', 'accept' },
             },
@@ -35,7 +37,6 @@ return {
         },
 
         appearance = {
-            nerd_font_variant = 'mono',
             kind_icons = {
                 Text = "󰉿",
                 Method = "󰆧",
@@ -76,9 +77,9 @@ return {
                     },
                     components = {
                         label = {
-                            width = { max = 30 },
+                            width = { max = 60 },
                             text = function(ctx)
-                                return ctx.label
+                                return require("colorful-menu").blink_components_text(ctx)
                             end,
                             highlight = function(ctx)
                                 return require("colorful-menu").blink_components_highlight(ctx)
@@ -96,8 +97,7 @@ return {
 
                         kind = {
                             text = function(ctx)
-                                return tostring("<") .. ctx.kind ..
-                                    tostring(">")
+                                return '<' .. ctx.kind .. '>'
                             end,
 
                             highlight = function(ctx)
@@ -106,10 +106,8 @@ return {
                             end,
                         },
                     },
-                    treesitter = { "lsp" }
                 },
                 max_height = 12,
-                border = 'rounded'
             },
             documentation = {
                 auto_show = true,
@@ -132,7 +130,7 @@ return {
                 'path',
                 'buffer'
             },
-            per_filetype = { sql = { 'dadbod' } },
+            per_filetype = { sql = { inherit_defaults = true, 'dadbod' } },
             providers = {
                 lsp = { name = "󰘧" },
                 snippets = { name = "⋗" },
@@ -145,7 +143,6 @@ return {
             }
         },
 
-        fuzzy = { implementation = "prefer_rust_with_warning" }
+        signature = { enabled = true },
     },
-    opts_extend = { "sources.default" }
 }

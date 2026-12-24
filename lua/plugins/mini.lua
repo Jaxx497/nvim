@@ -4,7 +4,7 @@ return {
     event = "VeryLazy",
     config = function()
         require("mini.icons").setup()
-        require("mini.operators").setup()
+        require("mini.operators").setup({ replace = { prefix = "gR" } })
         require("mini.pairs").setup()
         require("mini.move").setup({
             mappings = {

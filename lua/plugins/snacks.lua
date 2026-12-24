@@ -15,6 +15,7 @@ return {
             }
         },
         notifier = { enabled = true },
+        input = { enabled = true },
         scroll = {
             enabled = false,
             animate = {
@@ -54,7 +55,7 @@ return {
         { "<leader>un", function() Snacks.notifier.hide() end, desc = "Dismiss All Notifications" },
     },
 
-    vim.keymap.set({ "n", "t" }, "<leader><space>", toggle_term, { desc = "Toggle Centered ZSH Terminal" }),
+    vim.keymap.set("n", "<leader><space>", toggle_term, { desc = "Toggle Centered ZSH Terminal" }),
     vim.keymap.set({ "n", "t" }, "<F5>", toggle_term, { desc = "Toggle Centered ZSH Terminal" }),
 
     init = function()

@@ -1,78 +1,61 @@
+local parsers = {
+    "bash", "c", "cpp", "css", "csv", "dockerfile", "gitignore", "graphql", "html",
+    "hyprlang", "java", "javascript", "json", "lua", "markdown", "markdown_inline",
+    "python", "query", "rust", "sql", "tsx", "typescript", "vim", "vimdoc", "yaml",
+}
+
 return {
-    "nvim-treesitter/nvim-treesitter",
-    event = { "BufReadPre", "BufNewFile" },
-    branch = "main",
-    build = ":TSUpdate",
+    {
+        "nvim-treesitter/nvim-treesitter",
+        branch = "main",
+        lazy = false, -- the main branch does not support lazy-loading
+        build = ":TSUpdate",
 
-    opts = {
-        ensure_installed = {
-            "bash",
-            "c",
-            "cpp",
-            "css",
-            "csv",
-            "dockerfile",
-            "gitignore",
-            "graphql",
-            "html",
-            "hyprlang",
-            "java",
-            "javascript",
-            "json",
-            "lua",
-            "markdown",
-            "markdown_inline",
-            "norg",
-            "python",
-            "query",
-            "rust",
-            "sql",
-            "tsx",
-            "typescript",
-            "vim",
-            "vimdoc",
-            "yaml",
-        },
+        config = function()
+            vim.filetype.add({ pattern = { [".*/hypr/.*%.conf"] = "hyprlang" } })
+            require("nvim-treesitter").install(parsers) -- no-op if already installed
 
-        auto_install = false,
+            vim.api.nvim_create_autocmd("FileType", {
+                callback = function(args)
+                    -- fails harmlessly for filetypes without a parser
+                    if not pcall(vim.treesitter.start, args.buf) then return end
+                    local lang = vim.treesitter.language.get_lang(args.match)
+                    if lang and vim.treesitter.query.get(lang, "indents") then
+                        vim.bo[args.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                    end
+                end,
+            })
+        end,
+    },
 
-        highlight = { enable = true },
-        indent = { enable = true },
-        autotag = { enable = true },
-
-        vim.filetype.add({
-            pattern = { [".*/hypr/.*%.conf"] = "hyprlang" }
-        }),
-
-        incremental_selection = {
-            enable = true,
-            keymaps = {
-                init_selection = "<leader>i",     -- set to `false` to disable one of the mappings
-                node_incremental = "<leader>ii",
-                scope_incremental = "<leader>sp",
-                node_decremental = "<leader>ij",
-            },
-        },
-        textobjects = {
-            select = {
-                enable = true,
-
-                lookahead = true,
-
-                keymaps = {
-                    ["af"] = "@function.outer",
-                    ["if"] = "@function.inner",
-                    ["ac"] = "@class.outer",
-                    ["ic"] = { query = "@class.inner", desc = "Select inner part of a class region" },
-                    ["as"] = { query = "@scope", query_group = "locals", desc = "Select language scope" },
+    {
+        "nvim-treesitter/nvim-treesitter-textobjects",
+        branch = "main",
+        event = { "BufReadPre", "BufNewFile" },
+        config = function()
+            require("nvim-treesitter-textobjects").setup({
+                select = {
+                    lookahead = true,
+                    include_surrounding_whitespace = function(opts) return opts.query_string:match("outer") ~= nil end,
+                    selection_modes = {
+                        ["@function.outer"] = "v",
+                        ["@class.outer"] = "V",
+                    },
                 },
-                selection_modes = {
-                    ['@parameter.outer'] = 'v',     -- charwise
-                    ['@function.outer'] = 'v',      -- linewise
-                    ['@class.outer'] = '<c-v>',     -- blockwise
-                },
-                include_surrounding_whitespace = true,
-            },
-        },
-    }
+            })
+
+            for lhs, query in pairs({
+                af = "@function.outer",
+                ["if"] = "@function.inner",
+                ac = "@class.outer",
+                ic = "@class.inner",
+                as = "@local.scope",
+            }) do
+                vim.keymap.set({ "x", "o" }, lhs, function()
+                    local group = query == "@local.scope" and "locals" or "textobjects"
+                    require("nvim-treesitter-textobjects.select").select_textobject(query, group)
+                end, { desc = "Select " .. query })
+            end
+        end,
+    },
 }
