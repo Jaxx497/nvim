@@ -6,27 +6,25 @@
 --   vim.opt.termguicolors = true -- for the custom tag colour
 --   vim.filetype.add({ extension = { fxl = "fxl" } })
 
-local MULT = 1.077 -- tune here
-local GAP = 2      -- spaces after the longest text
-local SEP = "\t\t" -- separator before the numbers
-local MIN_ROWS = 3 -- fewer numbered rows than this is not a table
-local TEMPLATE = [[
-===== STAFFING [day] ==============
-OB1  patrick               0
-OB2  cisco                 0
-OB3  conova                0
-OB4  derek                 0
-OB5  tteo                  0
-OB6  mason                 0
-OB7  jesse                 0
-OLD  luis / david          0
-NEW  sam / chris           0
-CEN  jake                  0
-VAN  chip                  0
-FCR                        0
-SWI                        0
-TRN                        0
-ONP                        0]]
+local MULT = 1.077   -- tune here
+local GAP = 2        -- spaces after the longest text
+local SEP = "\t\t"   -- separator before the numbers
+local ONP = "ONPREM" -- label of the on-prem row, left out of the staffing total
+local TEMPLATE = "===== STAFFING =========================\n" .. ("%-28s%3d\n"):format(ONP, 150) .. [[
+OB1  patrick        		  0
+OB2  cisco          		  0
+OB3  conova         		  0
+OB4  derek          		  0
+OB5  tteo           		  0
+OB6  mason          		  0
+OB7  jesse          		  0
+OLD  luis / ritesh  		  0
+NEW  david / chris  		  0
+CEN  jake           		  0
+VAN  chip           		  0
+FCR                 		  0
+SWI                 		  0
+TRN                 		  0]]
 -- Rows bracketed together with their combined share, by row label
 local GROUPS = {
     { labels = { "OB1", "OB2", "OB3", "OB4", "OB5", "OB6", "OB7" } },
@@ -36,9 +34,9 @@ local GROUPS = {
 local TAG_WIDTH = 15            -- log messages start this many columns after the "["
 local TIME = "^%d%d:%d%d:%d%d " -- log lines are never table rows
 local ns = vim.api.nvim_create_namespace("fxl_sum")
-local show_shares = true -- per-row percentages, toggled with <leader>fp
+local show_shares = true        -- per-row percentages, toggled with <leader>fp
 
--- Blocks are runs of non-blank lines; a row is "{text} {number}"
+-- A table is a run of non-blank lines with a "=====" header; a row is "{text} {number}"
 local function blocks(lines)
     local result, cur = {}, nil
     for i, line in ipairs(lines or vim.api.nvim_buf_get_lines(0, 0, -1, false)) do
@@ -50,20 +48,25 @@ local function blocks(lines)
                 result[#result + 1] = cur
             end
             cur.last = i - 1
+            if line:find("^=====") then cur.header = true end
             local text, num = line:match("^(.-)%s+(%S+)%s*$")
             if tonumber(num) and not line:find(TIME) then
                 table.insert(cur.rows, { idx = i - 1, text = vim.trim(text), num = num })
             end
         end
     end
-    return vim.tbl_filter(function(b) return #b.rows >= MIN_ROWS end, result)
+    return vim.tbl_filter(function(b) return b.header and #b.rows > 0 end, result)
+end
+
+local function is_onp(row)
+    return row.text:upper() == ONP:upper()
 end
 
 -- Staffing total (ONP left out) and the ONP value, if the table has one
 local function totals(b)
     local total, onp, onp_row = 0, nil, nil
     for _, r in ipairs(b.rows) do
-        if r.text:upper() == "ONP" then
+        if is_onp(r) then
             onp, onp_row = tonumber(r.num), r.idx
         else
             total = total + tonumber(r.num)
@@ -99,20 +102,25 @@ local function update()
             local body = get_line(r.idx):gsub("%s+$", "")
             right = math.max(right, vim.fn.strdisplaywidth(body))
             -- colour the number here so only real table rows get it (ONP stays dim)
-            if r.text:upper() ~= "ONP" then
+            if not is_onp(r) then
                 vim.api.nvim_buf_set_extmark(0, ns, r.idx, #body - #r.num, { end_col = #body, hl_group = "Statement" })
             end
         end
 
+        -- dim text after a row, right aligned in the column "(100.0%)" wide
+        local function annotate(row, text)
+            local pad = right - vim.fn.strdisplaywidth(get_line(row))
+            vim.api.nvim_buf_set_extmark(0, ns, row, 0,
+                { virt_text = { { (" "):rep(pad) .. ("%8s"):format(text), "Comment" } } })
+        end
+
         if onp then -- total minus ONP, shown dim beside the ONP value
-            vim.api.nvim_buf_set_extmark(0, ns, onp_row, 0,
-                { virt_text = { { ("(%+g)"):format(total - onp), "Comment" } } })
+            annotate(onp_row, ("(%+g)"):format(total - onp))
         end
 
         for _, r in ipairs(b.rows) do -- each row's share of the total, dim
-            if show_shares and total ~= 0 and r.text:upper() ~= "ONP" then
-                local share = ("(%.1f%%)"):format(tonumber(r.num) / total * 100)
-                vim.api.nvim_buf_set_extmark(0, ns, r.idx, 0, { virt_text = { { share, "Comment" } } })
+            if show_shares and total ~= 0 and not is_onp(r) then
+                annotate(r.idx, ("(%.1f%%)"):format(tonumber(r.num) / total * 100))
             end
         end
 
@@ -126,21 +134,23 @@ local function update()
             end
             if #rows > 0 then
                 local share = total ~= 0 and part / total * 100 or 0
-                bracket(rows, right + (show_shares and 11 or 3), share) -- 11 clears " (100.0%)"
+                bracket(rows, right + (show_shares and total ~= 0 and 11 or 2), share) -- 11 clears " (100.0%) "
             end
         end
 
         -- the autosum line: both derived values use the higher of total and ONP
         local base = math.max(total, onp or total)
         local shown = math.floor(base * MULT + 0.5)
-        local result = math.floor(base * MULT * 100 / 5 / 10 + 0.5) * 10 -- nearest 10
+        local result = math.floor(base * MULT * 20 / 50 + 0.5) * 50 -- nearest 50
         local sum = "= " .. total
-        vim.api.nvim_buf_set_extmark(0, ns, b.last, 0, { virt_lines = { {
-            { (" "):rep(right - #sum) .. sum, "Title" },
-            { " -> ", "Comment" },
-            { tostring(shown), "Function" },
-            { (" (%d)"):format(result), "Constant" },
-        } } })
+        vim.api.nvim_buf_set_extmark(0, ns, b.last, 0, {
+            virt_lines = { {
+                { (" "):rep(right - #sum) .. sum, "Title" },
+                { " -> ",                         "Comment" },
+                { tostring(shown),                "Function" },
+                { (" (%d)"):format(result),       "Constant" },
+            } }
+        })
     end
 end
 
@@ -179,10 +189,8 @@ local function put(lines, is_neighbor)
 end
 
 local function template()
-    local lines = { tonumber(os.date("%d")) .. os.date(" %B %Y"):upper(), "" }
-    vim.list_extend(lines, vim.split(TEMPLATE, "\n"))
-    local first = put(lines, function() return false end)
-    vim.api.nvim_win_set_cursor(0, { first + 3, 0 }) -- first staffing row
+    local first = put(vim.split(TEMPLATE, "\n"), function() return false end)
+    vim.api.nvim_win_set_cursor(0, { first + 1, 0 }) -- first staffing row
 end
 
 local function pad(tag)
@@ -223,10 +231,11 @@ local function log(tag, msg)
 end
 
 
--- Staffing total and ONP from the first table with an ONP row
+-- Staffing total and ONP from the bottom-most table with an ONP row
 local function staffing(lines)
-    for _, b in ipairs(blocks(lines)) do
-        local total, onp = totals(b)
+    local found = blocks(lines)
+    for i = #found, 1, -1 do
+        local total, onp = totals(found[i])
         if onp then return total, onp end
     end
 end
@@ -244,16 +253,15 @@ local function log_staffing()
     local total, onp = staffing() -- this file's own table wins
     if not total then total, onp = staffing(staffing_file()) end
     if not total then
-        return vim.notify("No table with an ONP row here or in staffing.fxl", vim.log.levels.WARN)
+        return vim.notify(("No table with an %s row here or in staffing.fxl"):format(ONP), vim.log.levels.WARN)
     end
     log("staffing", ("%d called up / %d on prem (%+d)"):format(total, onp, total - onp))
 end
 
 local function highlight()
     vim.cmd([==[
-" Table labels (keep in step with TEMPLATE above), and the ONP row
+" Table labels (keep in step with TEMPLATE above)
 syn match fxlLabel /\c^\(OB\d\|OLD\|NEW\|CEN\|FCR\|SWI\|VAN\|TRN\)\>/
-syn match fxlOnp /\c^onp\>.*/
 
 " Logs: timestamp, then the tag. Later rules win, so the generic tag goes first
 syn match fxlTime /^\d\d:\d\d:\d\d\ze / nextgroup=fxlTag,fxlDowntime,fxlBreak skipwhite
@@ -268,6 +276,7 @@ hi fxlTag guifg=#a6e22e gui=NONE cterm=NONE
 hi def link fxlDowntime DiagnosticError
 hi def link fxlBreak DiagnosticWarn
 ]==])
+    vim.cmd(([[syn match fxlOnp /\c^%s\>.*/]]):format(ONP))
 end
 
 local keymap = vim.keymap.set

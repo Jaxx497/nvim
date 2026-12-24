@@ -80,20 +80,29 @@ return {
             settings = { ['rust-analyzer'] = { check = { command = 'clippy' } } },
         })
 
-        require('mason-lspconfig').setup({
-            ensure_installed = {
-                "clangd",
-                "cssls",
-                "emmet_ls",
-                "lua_ls",
-                "html",
-                "jsonls",
-                "rust_analyzer",
-                "ruff",
-                "sqruff",
-                "tinymist",
-                "ty"
-            }
-        })
+        -- deferred because it's slow. Must run after VimEnter, or vim.lsp.enable
+        -- skips the buffers that are already open
+        local setup_servers = vim.schedule_wrap(function()
+            require('mason-lspconfig').setup({
+                ensure_installed = {
+                    "clangd",
+                    "cssls",
+                    "emmet_ls",
+                    "lua_ls",
+                    "html",
+                    "jsonls",
+                    "rust_analyzer",
+                    "ruff",
+                    "sqruff",
+                    "tinymist",
+                    "ty"
+                }
+            })
+        end)
+        if vim.v.vim_did_enter == 1 then
+            setup_servers()
+        else
+            vim.api.nvim_create_autocmd('VimEnter', { once = true, callback = setup_servers })
+        end
     end
 }

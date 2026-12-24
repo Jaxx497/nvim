@@ -85,10 +85,4 @@ return {
             },
         },
     },
-
-    { -- View, toggle and display marks
-        "kshenoy/vim-signature",
-        event = "VeryLazy"
-
-    },
 }

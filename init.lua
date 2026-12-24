@@ -3,6 +3,7 @@ vim.g.maplocalleader = " "
 
 require("opts")
 require("keymap")
+require("marks")
 require("auco")
 
 local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"

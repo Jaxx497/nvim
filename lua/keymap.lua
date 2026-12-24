@@ -4,7 +4,7 @@ keymap({ "i", "o", "s", "v" }, "kj", "<CMD>noh<CR><ESC>")
 -- <Esc> in a mapping runs the command line, <C-c> cancels it
 keymap("c", "kj", "<C-c>")
 
-vim.keymap.set("n", "i", function()
+keymap("n", "i", function()
     if #vim.fn.getline "." == 0 then
         return [["_cc]]
     else

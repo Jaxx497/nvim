@@ -1,7 +1,6 @@
 return {
-    'mrjones2014/smart-splits.nvim',
+    'smart-splits-nvim/smart-splits.nvim',
     event = "VeryLazy",
-    build = './kitty/install-kittens.bash',
 
     config = function()
         require("smart-splits").setup({})
