@@ -23,7 +23,8 @@ return {
         "sphamba/smear-cursor.nvim",
         event = "VeryLazy",
         opts = {
-            time_interval = 7
+            time_interval = 7,
+            smear_to_cmd = false,
         },
     },
 

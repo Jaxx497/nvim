@@ -4,7 +4,7 @@ return {
     event = "VeryLazy",
     config = function()
         require("mini.icons").setup()
-        require("mini.operators").setup({ replace = { prefix = "gR" } })
+        require("mini.operators").setup({ replace = { prefix = "gR" }, exchange = { prefix = "" } })
         require("mini.pairs").setup()
         require("mini.move").setup({
             mappings = {
@@ -13,8 +13,10 @@ return {
 
                 right = '>',
                 left = '<',
-                line_left = '<',
-                line_right = '>',
+                line_left = '', -- keep builtin << >> and > < operators
+                line_right = '',
+                line_down = '', -- <A-j>/<A-k> belong to smart-splits
+                line_up = '',
             }
         })
         require("mini.trailspace").setup()

@@ -2,8 +2,8 @@ return {
     'neovim/nvim-lspconfig',
     event = { "BufReadPre", "BufNewFile" },
     dependencies = {
-        "williamboman/mason.nvim",
-        'williamboman/mason-lspconfig.nvim',
+        "mason-org/mason.nvim",
+        'mason-org/mason-lspconfig.nvim',
         "saghen/blink.cmp",
     },
 
@@ -15,10 +15,7 @@ return {
 
                 vim.keymap.set('n', 'gd', '<cmd>lua vim.lsp.buf.definition()<cr>', opts)
                 vim.keymap.set('n', 'gD', '<cmd>lua vim.lsp.buf.declaration()<cr>', opts)
-                vim.keymap.set('n', 'gi', '<cmd>lua vim.lsp.buf.implementation()<cr>', opts)
-                vim.keymap.set('n', 'go', '<cmd>lua vim.lsp.buf.type_definition()<cr>', opts)
 
-                vim.keymap.set('n', 'gs', '<cmd>lua vim.lsp.buf.signature_help()<cr>', opts)
                 vim.keymap.set('n', '<F2>', '<cmd>lua vim.lsp.buf.rename()<cr>', opts)
                 -- sql has its own formatter, see lua/auco.lua
                 if vim.bo[event.buf].filetype ~= 'sql' then
@@ -33,7 +30,6 @@ return {
 
         vim.diagnostic.config({
             signs = {
-                -- priority = 1000,
                 text = {
                     [vim.diagnostic.severity.ERROR] = " ",
                     [vim.diagnostic.severity.WARN] = " ",
@@ -45,43 +41,22 @@ return {
             virtual_text = {
                 prefix = ''
             },
-            virtual_lines = false,
         })
 
-        -- Stylizes the floating windows
-
-        vim.cmd [[autocmd ColorScheme * highlight NormalFloat guibg=#1f2335]]
-        vim.cmd [[autocmd ColorScheme * highlight FloatBorder guifg=white guibg=#1f2335]]
-
-        -- Format on save!
-        local buffer_autoformat = function(bufnr)
-            local group = 'lsp_autoformat'
-            vim.api.nvim_create_augroup(group, { clear = false })
-            vim.api.nvim_clear_autocmds({ group = group, buffer = bufnr })
-
-            vim.api.nvim_create_autocmd('BufWritePre', {
-                buffer = bufnr,
-                group = group,
-                desc = 'LSP format on save',
-                callback = function()
+        -- Format on save! Clients are checked at save time because some (ruff)
+        -- only register formatting after they attach
+        vim.api.nvim_create_autocmd('BufWritePre', {
+            group = vim.api.nvim_create_augroup('lsp_autoformat', {}),
+            callback = function(ev)
+                -- sql has its own formatter, see lua/auco.lua
+                local function formats(c)
+                    return c.name ~= 'sqruff' and c:supports_method('textDocument/formatting', ev.buf)
+                end
+                if vim.iter(vim.lsp.get_clients({ bufnr = ev.buf })):any(formats) then
                     -- note: do not enable async formatting
-                    vim.lsp.buf.format({ async = false, timeout_ms = 10000 })
-                end,
-            })
-        end
-
-        vim.api.nvim_create_autocmd('LspAttach', {
-            callback = function(event)
-                local id = vim.tbl_get(event, 'data', 'client_id')
-                local client = id and vim.lsp.get_client_by_id(id)
-                if client == nil then
-                    return
+                    vim.lsp.buf.format({ bufnr = ev.buf, timeout_ms = 10000, filter = formats })
                 end
-
-                if client.name ~= 'sqruff' and client:supports_method('textDocument/formatting') then
-                    buffer_autoformat(event.buf)
-                end
-            end
+            end,
         })
 
         -------------------------
@@ -116,6 +91,7 @@ return {
                 "rust_analyzer",
                 "ruff",
                 "sqruff",
+                "tinymist",
                 "ty"
             }
         })

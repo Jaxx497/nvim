@@ -1,6 +1,8 @@
 local keymap = vim.keymap.set
 -- 'KEYMAP 'kj' TO ESC
-keymap({ "c", "i", "o", "s", "v" }, "kj", "<CMD>noh<CR><ESC>")
+keymap({ "i", "o", "s", "v" }, "kj", "<CMD>noh<CR><ESC>")
+-- <Esc> in a mapping runs the command line, <C-c> cancels it
+keymap("c", "kj", "<C-c>")
 
 vim.keymap.set("n", "i", function()
     if #vim.fn.getline "." == 0 then
@@ -24,15 +26,11 @@ keymap("i", "<A-k>", "<Esc>:m .-2<CR>==gi")
 
 -- OPEN TERMINAL
 keymap("n", "<leader>tn", ":term<CR>", { desc = "Open full [T]ermi[n]al" })
-keymap("n", "<A-->", "5<C-W>-")
-keymap("n", "<A-=>", "5<C-W>+")
-keymap("n", "<A->>", "5<C-W>>")
-keymap("n", "<A-<>", "5<C-W><")
 
 keymap("t", "kj", "<C-\\><C-n>", { noremap = true, silent = true })
 
 -- MAKE FILE EXCECUTABLE --
-keymap("n", "<leader>x", ":w<CR>|<cmd>!chmod +x %<CR>", { silent = true, desc = "Make file executable" })
+keymap("n", "<leader>x", ":w<CR>:!chmod +x %<CR>", { silent = true, desc = "Make file executable" })
 
 -- GoTo File --	
 keymap("n", "<S-Tab>", "gf", { noremap = true, silent = true })
@@ -42,15 +40,15 @@ keymap("n", "<leader>sl", ":sp<CR><C-w>j", { desc = "[Sp]lit" })
 keymap("n", "<leader>vs", ":vsp<CR><C-w>l", { desc = "[V]ertical [S]plit" })
 
 -- SEARCH AND REPLACE
-keymap("v", "<leader>sb", 'y:%s/<C-r><C-r>"//g<Left><Left>', { desc = "[S]ubstitute current word" })
+-- \V: treat the selection as plain text, not a pattern
+keymap("x", "<leader>sb", [[y:%s/\V<C-r>=escape(@", '/\')<CR>//g<Left><Left>]], { desc = "[S]ubstitute selection" })
 keymap("n", "<leader>sb", ":%s/<C-r><C-w>//gI<Left><Left><Left>", { desc = "[S]ubstitute current word" })
 
 -- Copy registry to clipboard
 keymap("n", "<Leader>xp", ":call setreg('+', getreg('@'))<CR>", { silent = true })
 
-keymap("n", "tc", ':normal Vgc"<Esc>', { silent = true, noremap = true })
-keymap({ "n", "x", "v" }, "<Leader>tc", ':normal Vgc"<Esc>', { silent = true, noremap = true })
-keymap({ "n", "x", "v" }, "<Leader>gc", ':normal gcc"<Esc>', { silent = true, noremap = true })
+keymap("n", "<leader>tc", "gcc", { remap = true, desc = "[T]oggle [C]omment" })
+keymap("x", "<leader>tc", "gc", { remap = true, desc = "[T]oggle [C]omment" })
 
 keymap('n', 's', 's', { noremap = true })
 

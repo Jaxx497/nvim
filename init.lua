@@ -26,7 +26,7 @@ require("lazy").setup({
     },
     {
         install = {
-            colorscheme = { "monokai-pro" },
+            colorscheme = { "monokai_pro" },
         },
         checker = {
             enabled = true,

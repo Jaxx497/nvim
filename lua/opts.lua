@@ -6,9 +6,6 @@ set.relativenumber = true
 set.showmode = false
 set.shortmess = "ltToOCFSc"
 
-set.conceallevel = 3
---set.concealcursor = "n"
-
 vim.opt.guicursor = {
     "n-v-c:block-Cursor/lCursor-blinkwait1000-blinkon100-blinkoff100",
     "i-ci:ver25-Cursor/lCursor-blinkwait1000-blinkon100-blinkoff100",
@@ -21,7 +18,6 @@ set.shiftwidth = 4
 set.tabstop = 4
 set.softtabstop = 4
 set.linebreak = true
-set.smartindent = true
 set.signcolumn = "yes"
 
 -- Wrapping
@@ -50,9 +46,10 @@ vim.o.fillchars = [[eob:~,fold: ,foldopen:󰄼,foldclose:󰄾,foldsep: ]]
 set.virtualedit = "block"
 set.inccommand = "split"
 set.visualbell = true
-set.timeoutlen = 200
+set.timeoutlen = 300
 set.updatetime = 200
-set.termguicolors = true
+set.undofile = true
+set.confirm = true
 set.laststatus = 3
 
 set.winborder = 'rounded'
