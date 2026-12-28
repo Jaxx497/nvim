@@ -143,6 +143,10 @@ return {
                     return "Oil: " .. path
                 end
 
+                if not conditions.width_percent_below(#filename, 0.25) then
+                    filename = vim.fn.pathshorten(filename)
+                end
+
                 -- return vim.fn.fnamemodify(filename, ":t")
                 return filename
             end,
@@ -176,9 +180,9 @@ return {
 
         FileNameBlock = utils.insert(
             FileNameBlock,
+            { provider = '%<' }, -- truncate the path first, not the diagnostics
             utils.insert(FileNameModifer, FileName),
-            FileFlags,
-            { provider = '%<' }
+            FileFlags
         )
 
         local Ruler = {

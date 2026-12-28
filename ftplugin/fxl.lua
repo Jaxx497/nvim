@@ -6,10 +6,10 @@
 --   vim.opt.termguicolors = true -- for the custom tag colour
 --   vim.filetype.add({ extension = { fxl = "fxl" } })
 
-local MULT = 1.077   -- tune here
-local GAP = 2        -- spaces after the longest text
-local SEP = "\t\t"   -- separator before the numbers
-local ONP = "ONPREM" -- label of the on-prem row, left out of the staffing total
+local MULT = 1.077 -- tune here
+local GAP = 2      -- spaces after the longest text
+local SEP = "\t\t" -- separator before the numbers
+local ONP = "ONP"  -- label of the on-prem row, left out of the staffing total
 local TEMPLATE = "===== STAFFING =========================\n" .. ("%-28s%3d\n"):format(ONP, 150) .. [[
 OB1  patrick        		  0
 OB2  cisco          		  0
@@ -80,7 +80,7 @@ local function get_line(i)
 end
 
 -- Bracket the rows of one group, right of the row percentages
-local function bracket(rows, col, share)
+local function bracket(rows, col, part, width, share)
     local n = #rows
     -- a bracket around rows that aren't together would take in the wrong ones
     if rows[n] - rows[1] ~= n - 1 then return end
@@ -88,7 +88,10 @@ local function bracket(rows, col, share)
     for k, row in ipairs(rows) do
         local edge = n == 1 and "──" or k == 1 and "─╮" or k == n and "─╯" or " │"
         local chunks = { { edge, "Comment" } }
-        if k == mid then chunks[2] = { (" %.1f%%"):format(share), "Comment" } end
+        if k == mid then
+            chunks[2] = { (" %" .. width .. "s"):format(("%g"):format(part)), "Normal" }
+            chunks[3] = { (" · %.1f%%"):format(share), "Comment" }
+        end
         vim.api.nvim_buf_set_extmark(0, ns, row, 0, { virt_text = chunks, virt_text_win_col = col })
     end
 end
@@ -124,6 +127,7 @@ local function update()
             end
         end
 
+        local groups, width = {}, 0 -- width of the widest sum, so they line up
         for _, g in ipairs(GROUPS) do
             local part, rows = 0, {}
             for _, r in ipairs(b.rows) do
@@ -133,9 +137,13 @@ local function update()
                 end
             end
             if #rows > 0 then
-                local share = total ~= 0 and part / total * 100 or 0
-                bracket(rows, right + (show_shares and total ~= 0 and 11 or 2), share) -- 11 clears " (100.0%) "
+                groups[#groups + 1] = { rows = rows, part = part }
+                width = math.max(width, #("%g"):format(part))
             end
+        end
+        for _, g in ipairs(groups) do
+            local share = total ~= 0 and g.part / total * 100 or 0
+            bracket(g.rows, right + (show_shares and total ~= 0 and 11 or 2), g.part, width, share) -- 11 clears " (100.0%) "
         end
 
         -- the autosum line: both derived values use the higher of total and ONP
